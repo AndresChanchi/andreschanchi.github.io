@@ -12,10 +12,11 @@ async function updateArns() {
       signer: new ArweaveSigner(jwk),
       processId: "rUhhjPrzbo0LdJPywUKlrAoeWIoFhbmAw0dmRS5tnps",
     });
+    // antigua versión setRecord, setBaseNameRecord
     const { id: txID } = await ant.setRecord(
       {
         undername: "@",
-        transactionId: "bpQDu4k2kOEfLov1SRbEQY2IWaZTFUsCMxLRai2dW1M",
+        transactionId: "bEL-m4FJu_boQDuTtjAlghA2EkKkSddXqLf5FnUU_qs",
         ttlSeconds: 900,
       },
       {
@@ -30,7 +31,7 @@ async function updateArns() {
     console.log("\nARNS Update complete 😎");
     console.log(`Transaction Id: ${txID}`);
     console.log(`View your site at: https://andreschanchi.ar.io\n`);
-  } catch {
+  } catch (error) {
     console.error("Failed to update ARNS", error);
     process.exit(1);
   }

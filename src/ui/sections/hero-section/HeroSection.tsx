@@ -1,7 +1,7 @@
 import SectionContainer from "@layouts/section-container/SectionContainer";
 import { Button } from "@components/button/Button";
 import Link from "next/link";
-import Image from "next/image"; // Importación necesaria
+import Image from "next/image";
 
 export default function HeroSection() {
   return (
@@ -14,12 +14,12 @@ export default function HeroSection() {
         <div className="order-first lg:order-last flex justify-center">
           <div className="bg-surface rounded-2xl overflow-hidden border-2 border-primary/20 shadow-lg w-full max-w-xs sm:max-w-sm md:max-w-md">
             <Image
-              src="/images/photo.jpg" 
+              src="./images/photo.jpg"
               alt="Andres Chanchi - Blockchain Developer"
-              width={400}  
-              height={500} 
-              priority 
-              className="w-full h-full object-cover" 
+              width={400}
+              height={500}
+              priority
+              className="w-full h-full object-cover"
             />
           </div>
         </div>

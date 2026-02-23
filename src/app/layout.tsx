@@ -2,6 +2,7 @@ import { head } from "./head.ts";
 import { Header } from "@components/header/Header";
 import { ThemeProvider } from "@contexts/theme-context";
 import { LocaleProvider } from "@contexts/locale-context";
+import AssetsInjector from "@components/assetsInjector/assetsInjector";
 
 export const metadata = head;
 
@@ -13,8 +14,9 @@ export default function RootLayout({
   return (
     <html lang="es">
       <head>
-        <link rel="stylesheet" href="/output.css" />
-        <link rel="icon" href="/favicon.ico" />
+        <AssetsInjector />
+        <link rel="stylesheet" href="./output.css" />
+        <link rel="icon" href="./favicon.ico" />
       </head>
       <body>
         <ThemeProvider>

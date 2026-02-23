@@ -1,18 +1,16 @@
+// next.config.ts
 import withRspack from "next-rspack";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = withRspack({
   output: "export", // Genera HTML estático para Arweave
-
+  assetPrefix: "./", // Rutas relativas en el HTML exportado
+  trailingSlash: true, // Fuerza que todas las rutas terminen en /
   images: {
-    unoptimized: true, // Necesario para exportación sin SSR
+    unoptimized: true, // Necesario para export sin SSR
   },
-
-  trailingSlash: true, // Para que todas las rutas terminen en /
-  
-  // Puedes agregar aquí cualquier otra opción, incluyendo rewrites si los necesitas
   experimental: {
-    // Si usas features experimentales como View Transitions o Server Actions
+    // algun día no se carayo
   },
 });
 

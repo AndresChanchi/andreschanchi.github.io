@@ -9,7 +9,7 @@ export const mockProjects: Project[] = [
     technologies: ["Solidity", "Hardhat", "IPFS"],
     githubUrl: "https://github.com/ManuelenRed/Ecogems",
     demoUrl: "https://youtu.be/7FVco5bogn0?t=16942",
-    imageUrl: "/images/ecogems.png",
+    imageUrl: "./images/ecogems.png",
   },
   {
     id: "2",
@@ -19,7 +19,7 @@ export const mockProjects: Project[] = [
     technologies: ["Solidity", "Next.js", "Celo"],
     githubUrl: "https://github.com/HackChain5/brain-blaze",
     demoUrl: "https://devpost.com/software/brainblaze-p2o7q1",
-    imageUrl: "/images/celo.png",
+    imageUrl: "./images/celo.png",
   },
   {
     id: "3",
@@ -29,6 +29,6 @@ export const mockProjects: Project[] = [
     technologies: ["Solidity", "Hardhat", "Arbitrum"],
     githubUrl: "https://github.com/contratachain",
     demoUrl: "https://devpost.com/software/contratachain-3d1p4s",
-    imageUrl: "/images/contratachain.png",
+    imageUrl: "./images/contratachain.png",
   },
 ];

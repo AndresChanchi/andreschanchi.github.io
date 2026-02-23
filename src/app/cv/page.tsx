@@ -11,9 +11,12 @@ export default function CVPage() {
         </p>
 
         <div className="bg-surface rounded-xl p-6 shadow-lg md:p-10">
-          <div className="relative w-full overflow-hidden rounded-xl border-2 border-gray-200 mb-6" style={{ aspectRatio: "3 / 4" }}>
+          <div
+            className="relative w-full overflow-hidden rounded-xl border-2 border-gray-200 mb-6"
+            style={{ aspectRatio: "3 / 4" }}
+          >
             <iframe
-              src="/cv/andres-chanchi-cv.pdf#toolbar=0&view=fitH"
+              src="./andres-chanchi-cv.pdf#toolbar=0&view=fitH"
               className="absolute top-0 left-0 w-full h-full"
               aria-label="CV Preview"
             />
@@ -21,7 +24,7 @@ export default function CVPage() {
 
           <Button asChild>
             <a
-              href="/cv/andres-chanchi-cv.pdf"
+              href="./andres-chanchi-cv.pdf"
               download="Andres_Chanchi_CV.pdf"
               className="inline-flex items-center"
             >
