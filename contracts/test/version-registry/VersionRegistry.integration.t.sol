@@ -17,33 +17,25 @@ contract VersionRegistryIntegrationTest is Test {
     }
 
     function test_FullLifecycle_PublishRollbackPublish() public {
-        // 1. Publish v1
         bytes32 h1 = keccak256("manifest-v1");
         registry.publishVersion("irys-v1", h1);
         assertEq(registry.getActiveVersion(), "irys-v1");
 
-        // 2. Publish v2
         bytes32 h2 = keccak256("manifest-v2");
         registry.publishVersion("irys-v2", h2);
         assertEq(registry.getActiveVersion(), "irys-v2");
 
-        // 3. Verify history
         assertEq(registry.getVersion(0), "irys-v1");
         assertEq(registry.getVersion(1), "irys-v2");
 
-        // 4. Rollback to v1
         registry.rollbackTo(0);
         assertEq(registry.getActiveVersion(), "irys-v1");
-
-        // 5. Verify v2 still in history
         assertEq(registry.getVersion(1), "irys-v2");
 
-        // 6. Publish v3 after rollback (index 2)
         bytes32 h3 = keccak256("manifest-v3");
         registry.publishVersion("irys-v3", h3);
         assertEq(registry.getActiveVersion(), "irys-v3");
 
-        // 7. All history preserved
         assertEq(registry.getVersion(0), "irys-v1");
         assertEq(registry.getVersion(1), "irys-v2");
         assertEq(registry.getVersion(2), "irys-v3");
@@ -59,11 +51,22 @@ contract VersionRegistryIntegrationTest is Test {
         registry.publishVersion("allowed", keccak256("y"));
         assertEq(registry.getActiveVersion(), "allowed");
 
-        // Owner transfers ownership
+        // Owner initiates two-step transfer (owner unchanged)
         registry.transferOwnership(user);
-        assertEq(registry.owner(), user);
+        assertEq(registry.owner(), address(this), "owner unchanged before accept");
+        assertEq(registry.pendingOwner(), user, "pendingOwner set");
 
-        // Old owner cannot publish
+        // Old owner can still publish while transfer is pending
+        registry.publishVersion("during-pending", keccak256("p"));
+        assertEq(registry.getActiveVersion(), "during-pending");
+
+        // New owner accepts
+        vm.prank(user);
+        registry.acceptOwnership();
+        assertEq(registry.owner(), user, "owner changed after accept");
+        assertEq(registry.pendingOwner(), address(0), "pendingOwner cleared");
+
+        // Old owner cannot publish anymore
         vm.expectRevert(NotOwner.selector);
         registry.publishVersion("blocked2", keccak256("z"));
 
