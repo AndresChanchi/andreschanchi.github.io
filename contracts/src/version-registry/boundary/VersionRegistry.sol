@@ -2,6 +2,7 @@
 pragma solidity ^0.9.0;
 
 import {VersionRegistryLogic} from "../control/VersionRegistryLogic.sol";
+import {NotOwner, ZeroAddress} from "../entity/VersionData.sol";
 
 /// @title VersionRegistry
 /// @notice Public API of the frontend version registry.
@@ -13,7 +14,7 @@ contract VersionRegistry is VersionRegistryLogic {
     }
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "not owner");
+        if (msg.sender != owner) revert NotOwner();
         _;
     }
 
@@ -34,6 +35,9 @@ contract VersionRegistry is VersionRegistryLogic {
     }
 
     function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert ZeroAddress();
+        address previous = owner;
         owner = newOwner;
+        emit OwnershipTransferred(previous, newOwner);
     }
 }

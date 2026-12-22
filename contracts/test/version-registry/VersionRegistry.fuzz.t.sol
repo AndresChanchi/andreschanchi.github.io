@@ -3,6 +3,7 @@ pragma solidity ^0.9.0;
 
 import "forge-std/Test.sol";
 import {VersionRegistry} from "../../src/version-registry/boundary/VersionRegistry.sol";
+import {NotOwner, IndexOutOfBounds} from "../../src/version-registry/entity/VersionData.sol";
 
 contract VersionRegistryFuzzTest is Test {
     VersionRegistry internal registry;
@@ -44,7 +45,7 @@ contract VersionRegistryFuzzTest is Test {
     function testFuzz_Publish_RevertsIfNotOwner(address caller, string calldata manifestId) public {
         vm.assume(caller != address(this));
         vm.prank(caller);
-        vm.expectRevert("not owner");
+        vm.expectRevert(NotOwner.selector);
         registry.publishVersion(manifestId, bytes32(0));
     }
 }

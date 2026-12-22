@@ -3,6 +3,7 @@ pragma solidity ^0.9.0;
 
 import "forge-std/Test.sol";
 import {VersionRegistry} from "../../src/version-registry/boundary/VersionRegistry.sol";
+import {NotOwner, IndexOutOfBounds} from "../../src/version-registry/entity/VersionData.sol";
 
 contract VersionRegistryTest is Test {
     VersionRegistry internal registry;
@@ -31,7 +32,7 @@ contract VersionRegistryTest is Test {
 
     function test_Publish_RevertsIfNotOwner() public {
         vm.prank(other);
-        vm.expectRevert("not owner");
+        vm.expectRevert(NotOwner.selector);
         registry.publishVersion("hack", keccak256("x"));
     }
 

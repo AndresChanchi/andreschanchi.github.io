@@ -3,6 +3,7 @@ pragma solidity ^0.9.0;
 
 import "forge-std/Test.sol";
 import {VersionRegistry} from "../../src/version-registry/boundary/VersionRegistry.sol";
+import {NotOwner, IndexOutOfBounds} from "../../src/version-registry/entity/VersionData.sol";
 
 /// @title VersionRegistryIntegrationTest
 /// @notice Full lifecycle flows across multiple functions.
@@ -51,7 +52,7 @@ contract VersionRegistryIntegrationTest is Test {
     function test_AccessControl_TransferOwnershipFlow() public {
         // User cannot publish
         vm.prank(user);
-        vm.expectRevert("not owner");
+        vm.expectRevert(NotOwner.selector);
         registry.publishVersion("blocked", keccak256("x"));
 
         // Owner publishes
@@ -63,7 +64,7 @@ contract VersionRegistryIntegrationTest is Test {
         assertEq(registry.owner(), user);
 
         // Old owner cannot publish
-        vm.expectRevert("not owner");
+        vm.expectRevert(NotOwner.selector);
         registry.publishVersion("blocked2", keccak256("z"));
 
         // New owner can publish
@@ -74,20 +75,20 @@ contract VersionRegistryIntegrationTest is Test {
 
     function test_Revert_RollbackOutOfBounds() public {
         registry.publishVersion("only-one", keccak256("x"));
-        vm.expectRevert("index out of bounds");
+        vm.expectRevert(IndexOutOfBounds.selector);
         registry.rollbackTo(1);
     }
 
     function test_Revert_PublishRevertsIfNotOwner() public {
         vm.prank(user);
-        vm.expectRevert("not owner");
+        vm.expectRevert(NotOwner.selector);
         registry.publishVersion("nope", keccak256("n"));
     }
 
     function test_Revert_RollbackRevertsIfNotOwner() public {
         registry.publishVersion("v1", keccak256("v1"));
         vm.prank(user);
-        vm.expectRevert("not owner");
+        vm.expectRevert(NotOwner.selector);
         registry.rollbackTo(0);
     }
 }
