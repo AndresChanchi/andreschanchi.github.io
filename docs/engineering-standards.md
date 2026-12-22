@@ -42,3 +42,15 @@ Naming: test_<Behavior>_<Expectation>, testFuzz_<Behavior>_<Expectation>
 - Merge descentralized-portfolio into main
 - Install Hardhat or npm-based Solidity tooling
 - Downgrade below Solidity 0.9.0
+
+## Makefile
+
+Common tasks are wrapped in `contracts/Makefile`:
+
+    make build        # compile + sizes
+    make test         # unit + fuzz + integration (no fork)
+    make test-fork    # fork tests (needs RPC_URL)
+    make gas-report   # gas report
+    make deploy-testnet / deploy-mainnet
+
+Use `RPC_URL=...` to override the default (Irys testnet).
