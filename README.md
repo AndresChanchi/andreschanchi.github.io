@@ -1,41 +1,51 @@
-# 🌐 Portafolio Descentralizado
+# Descentralized Portfolio
 
-Este repositorio contiene mi portafolio personal en versión minimalista (solo un `index.html` con redirección).  
-El objetivo es mantenerlo simple, pero al mismo tiempo explorar cómo **hostear y enlazar mi portafolio en la blockchain**.
+Decentralized portfolio served at andreschanchi.ar.io (ArNS), with versioned
+frontend content on Irys (Cascade) and a version registry on IrysVM (Chain ID 3282).
 
----
+## Repository layout
 
-## 🚀 Experimentos con Blockchain y Hosting
+- contracts/  Foundry project (Solidity 0.9.0, Soldeer)
+- frontend/   (planned) static frontend, service worker
+- docs/       ADRs, C4, roadmap, engineering standards
+- mise.toml   Tool versions (node, pnpm)
 
-### Español
+## Architecture -- Scream + BCE
 
-Estoy experimentando con tecnologías descentralizadas como **Irys.xyz** y **Arweave**, buscando la mejor forma de publicar mi portafolio de manera **inmutable, resistente a la censura y 100% on-chain**.
+contracts/src/version-registry/
+  boundary/   VersionRegistry.sol        (public API)
+  control/    VersionRegistryLogic.sol   (domain logic)
+  entity/     VersionData.sol            (data)
 
-Una de mis ideas es implementar un **proxy inverso** para aprovechar un dominio premium de Arweave, de modo que pueda servir contenido estático desde allí sin perder flexibilidad.  
-Esto permitiría mantener mi portafolio accesible tanto desde la web tradicional como desde la web3.
+Flow:
+Visitor -> andreschanchi.ar.io (ArNS)
+        -> Bootstrap (Arweave) + Service Worker
+        -> eth_call to VersionRegistry (IrysVM) -> manifestId
+        -> Gateway Irys -> serves frontend files
 
-### Reflexiones
+## Stack
 
-- Quiero mantener mi portafolio como un puente entre **blockchain y la web tradicional**.
-- El reto está en la experiencia de usuario: que cualquiera pueda acceder con un link común, pero que bajo el capó esté corriendo en Arweave.
-- Estoy evaluando la integración con **Irys.xyz** porque simplifica el almacenamiento en Arweave sin tener que manejar directamente las complejidades de la red.
+- Solidity 0.9.0
+- Foundry 1.11.0
+- Soldeer (bundled with Foundry)
+- Bun 1.4.5
+- IrysVM Chain ID 3282
+- RPC: https://mainnet-beta-rpc.irys.xyz/v1/execution-rpc
 
----
+## Quick start
 
-### English
+    cd contracts
+    forge test
 
-I’m experimenting with decentralized technologies such as **Irys.xyz** and **Arweave**, trying to find the best way to host my personal portfolio in a way that is **immutable, censorship-resistant, and fully on-chain**.
+## Context for new chat / new contributor
 
-One of my current ideas is to implement a **reverse proxy** to leverage a premium Arweave domain, allowing me to serve static content while keeping flexibility.  
-This would make my portfolio accessible both from the traditional web and from the web3 ecosystem.
+1. docs/adr/0001-architecture.md
+2. docs/roadmap.md
+3. docs/engineering-standards.md
+4. contracts/src/version-registry/
 
-### Reflections
+## Constraints
 
-- My goal is to keep this portfolio as a bridge between **blockchain and traditional web**.
-- The main challenge is the user experience: making sure anyone can access it with a simple link, while under the hood it’s running on Arweave.
-- I’m exploring **Irys.xyz** as a solution since it simplifies Arweave uploads without handling the full complexity of the network.
-
----
-
-✍️ Este proyecto es un laboratorio de ideas: minimalista en la web, pero con un fuerte componente experimental en blockchain.
-
+- main stays as GitHub Pages redirect -- never merge this branch
+- Foundry + Soldeer only; never Hardhat/npm tooling
+- Solidity 0.9.0 (no older)
