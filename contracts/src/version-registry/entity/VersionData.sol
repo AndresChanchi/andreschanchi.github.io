@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.9.0;
 
-/// @title Errors
 /// @notice Custom errors for the version-registry bounded context.
-/// @dev Cheaper than require-strings; ABI-encoded as 4-byte selectors.
+/// @notice Custom errors for the version-registry bounded context.
 error NotOwner();
 error IndexOutOfBounds();
 error ZeroAddress();
