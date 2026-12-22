@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+dependencies/
+
+# Build artifacts
+out/
+cache/
+broadcast/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Lockfiles to KEEP (committed for reproducibility):
+# foundry.lock, soldeer.lock, bun.lockb
