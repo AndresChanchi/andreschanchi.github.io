@@ -23,3 +23,6 @@ remappings_version = false
 remappings_prefix = ""
 remappings_location = "config"
 recursive_deps = true
+
+# IrysVM testnet (Chain ID 1270) — https://docs.irys.xyz/developer-interfaces/testnet
+irysTestnet = "https://testnet-rpc.irys.xyz/v1/execution-rpc"
