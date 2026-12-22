@@ -3,7 +3,7 @@ pragma solidity ^0.9.0;
 
 import "forge-std/Test.sol";
 import {VersionRegistry} from "../../src/version-registry/boundary/VersionRegistry.sol";
-import {NotOwner, IndexOutOfBounds} from "../../src/version-registry/entity/VersionData.sol";
+import {NotOwner, IndexOutOfBounds, NotPendingOwner, NoPendingOwner} from "../../src/version-registry/entity/VersionData.sol";
 
 contract VersionRegistryTest is Test {
     VersionRegistry internal registry;
@@ -41,3 +41,29 @@ contract VersionRegistryTest is Test {
         assertEq(registry.owner(), other);
     }
 }
+
+    function test_TwoStepOwnership_TransferDoesNotChangeOwner() public {
+        registry.transferOwnership(other);
+        assertEq(registry.owner(), owner, "owner should not change yet");
+        assertEq(registry.pendingOwner(), other, "pendingOwner should be set");
+    }
+
+    function test_TwoStepOwnership_AcceptChangesOwner() public {
+        registry.transferOwnership(other);
+        vm.prank(other);
+        registry.acceptOwnership();
+        assertEq(registry.owner(), other, "owner should change after accept");
+        assertEq(registry.pendingOwner(), address(0), "pendingOwner cleared");
+    }
+
+    function test_TwoStepOwnership_RevertIfNotPending() public {
+        registry.transferOwnership(other);
+        vm.prank(address(0xCAFE));
+        vm.expectRevert(NotPendingOwner.selector);
+        registry.acceptOwnership();
+    }
+
+    function test_TwoStepOwnership_RevertIfNoPending() public {
+        vm.expectRevert(NoPendingOwner.selector);
+        registry.acceptOwnership();
+    }
