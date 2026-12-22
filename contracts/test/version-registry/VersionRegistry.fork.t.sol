@@ -13,7 +13,7 @@ contract VersionRegistryForkTest is Test {
     uint256 internal constant IRYS_MAINNET_CHAIN_ID = 3282;
 
     function _forkOrSkip() internal returns (bool) {
-        string memory rpc = vm.envOr("IRYS_RPC_URL", "");
+        string memory rpc = vm.envOr("IRYS_RPC_URL", string(""));
         if (bytes(rpc).length == 0) {
             vm.skip(true);
             return false;
