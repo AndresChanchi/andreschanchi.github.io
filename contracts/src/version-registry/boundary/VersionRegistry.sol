@@ -44,8 +44,8 @@ contract VersionRegistry is VersionRegistryLogic {
 
     /// @notice Step 2: pending owner accepts ownership.
     function acceptOwnership() external {
-        if (msg.sender != pendingOwner) revert NotPendingOwner();
         if (pendingOwner == address(0)) revert NoPendingOwner();
+        if (msg.sender != pendingOwner) revert NotPendingOwner();
         address previous = owner;
         owner = pendingOwner;
         pendingOwner = address(0);
