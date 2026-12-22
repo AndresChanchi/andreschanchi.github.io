@@ -3,7 +3,15 @@ pragma solidity ^0.9.0;
 
 import "forge-std/Test.sol";
 import {VersionRegistry} from "../../src/version-registry/boundary/VersionRegistry.sol";
-import {NotOwner, IndexOutOfBounds, NotPendingOwner, NoPendingOwner} from "../../src/version-registry/entity/VersionData.sol";
+import {
+    NotOwner,
+    IndexOutOfBounds,
+    NotPendingOwner,
+    NoPendingOwner,
+    EmptyManifestId,
+    ZeroDescriptorHash,
+    TooManyVersions
+} from "../../src/version-registry/entity/VersionData.sol";
 
 contract VersionRegistryTest is Test {
     VersionRegistry internal registry;
@@ -36,12 +44,6 @@ contract VersionRegistryTest is Test {
         registry.publishVersion("hack", keccak256("x"));
     }
 
-    function test_TransferOwnership() public {
-        registry.transferOwnership(other);
-        assertEq(registry.owner(), other);
-    }
-}
-
     function test_TwoStepOwnership_TransferDoesNotChangeOwner() public {
         registry.transferOwnership(other);
         assertEq(registry.owner(), owner, "owner should not change yet");
@@ -67,3 +69,18 @@ contract VersionRegistryTest is Test {
         vm.expectRevert(NoPendingOwner.selector);
         registry.acceptOwnership();
     }
+
+    function test_Publish_RevertsOnEmptyManifest() public {
+        vm.expectRevert(EmptyManifestId.selector);
+        registry.publishVersion("", keccak256("x"));
+    }
+
+    function test_Publish_RevertsOnZeroHash() public {
+        vm.expectRevert(ZeroDescriptorHash.selector);
+        registry.publishVersion("valid-id", bytes32(0));
+    }
+
+    function test_Publish_MaxVersionsConstant() public view {
+        assertEq(registry.MAX_VERSIONS(), 1000);
+    }
+}

@@ -6,6 +6,11 @@ pragma solidity ^0.9.0;
 error NotOwner();
 error IndexOutOfBounds();
 error ZeroAddress();
+error NotPendingOwner();
+error NoPendingOwner();
+error EmptyManifestId();
+error ZeroDescriptorHash();
+error TooManyVersions();
 
 /// @title VersionData
 /// @notice Domain entity: a frontend version.
