@@ -12,6 +12,7 @@ remappings = ["forge-std/=dependencies/forge-std-1.18.0/src/"]
 [rpc_endpoints]
 irys = "https://mainnet-beta-rpc.irys.xyz/v1/execution-rpc"
 irys2 = "https://mainnet-beta-rpc-2.irys.xyz/v1/execution-rpc"
+irysTestnet = "https://testnet-rpc.irys.xyz/v1/execution-rpc"
 
 [dependencies]
 forge-std = "1.18.0"
@@ -24,5 +25,3 @@ remappings_prefix = ""
 remappings_location = "config"
 recursive_deps = true
 
-# IrysVM testnet (Chain ID 1270) — https://docs.irys.xyz/developer-interfaces/testnet
-irysTestnet = "https://testnet-rpc.irys.xyz/v1/execution-rpc"
