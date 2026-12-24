@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.9.0;
 
-import {Donation} from "../entity/DonationsData.sol";
+import {Donation, NotOwner} from "../entity/DonationsData.sol";
 
 /// @title DonationsLogic
 /// @notice Domain logic for accepting donations.
