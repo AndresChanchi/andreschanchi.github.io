@@ -4,17 +4,19 @@ pragma solidity ^0.9.0;
 import "forge-std/Test.sol";
 import {Escrow} from "../../src/escrow/boundary/Escrow.sol";
 import {
+    MilestoneTerms,
+    MilestoneState,
     NotClient,
     NotBeneficiary,
     MilestoneAlreadyReleased,
     MilestoneNotDelivered,
+    MilestoneNotPending,
     DeliveryDeadlinePassed,
     ReleaseWindowClosed,
     DisputeWindowClosed,
-    NoDispute,
-    InvalidShare
+    InvalidShare,
+    InvalidDeadline
 } from "../../src/escrow/entity/EscrowData.sol";
-import {MilestoneState} from "../../src/escrow/entity/EscrowData.sol";
 
 contract EscrowTest is Test {
     Escrow internal escrow;
@@ -30,11 +32,23 @@ contract EscrowTest is Test {
         vm.deal(beneficiary, 1 ether);
     }
 
-    function _depositAndAddMilestone() internal returns (uint256 index) {
+    function _defaultTerms() internal view returns (MilestoneTerms memory) {
+        return MilestoneTerms({
+            amount: 1 ether,
+            deliveryDeadline: block.timestamp + 7 days,
+            gracePeriod: 0,
+            latePenaltyBps: 0,
+            releaseWindow: 7 days,
+            disputeWindow: 14 days,
+            defaultClientShareBps: 5000
+        });
+    }
+
+    function _depositAndAddMilestone() internal returns (uint256) {
         vm.prank(client);
         escrow.deposit{value: 1 ether}();
         vm.prank(client);
-        escrow.addMilestone(1 ether, block.timestamp + 7 days);
+        escrow.addMilestone(_defaultTerms());
         return 0;
     }
 
@@ -47,12 +61,9 @@ contract EscrowTest is Test {
     }
 
     function test_AddMilestone() public {
-        vm.prank(client);
-        escrow.deposit{value: 1 ether}();
-        vm.prank(client);
-        escrow.addMilestone(1 ether, block.timestamp + 7 days);
+        _depositAndAddMilestone();
         assertEq(escrow.milestoneCount(), 1);
-        assertEq(escrow.getMilestone(0).amount, 1 ether);
+        assertEq(escrow.getMilestone(0).terms.amount, 1 ether);
         assertEq(uint8(escrow.getMilestone(0).state), uint8(MilestoneState.Pending));
     }
 
@@ -62,7 +73,7 @@ contract EscrowTest is Test {
         escrow.markDelivered(0);
         vm.prank(client);
         escrow.releaseMilestone(0);
-        assertEq(beneficiary.balance, 2 ether); // 1 initial + 1 released
+        assertEq(beneficiary.balance, 2 ether);
         assertEq(uint8(escrow.getMilestone(0).state), uint8(MilestoneState.Released));
     }
 
@@ -96,11 +107,9 @@ contract EscrowTest is Test {
         vm.prank(client);
         escrow.disputeMilestone(0);
         vm.prank(client);
-        escrow.proposeSettlement(0, 6000); // client gets 60%, beneficiary 40%
+        escrow.proposeSettlement(0, 6000);
         vm.prank(beneficiary);
         escrow.acceptSettlement(0);
-        // client balance: 100 - 1 (deposit) + 0.6 (settlement) = 99.6
-        // beneficiary: 1 + 0.4 = 1.4
         assertEq(client.balance, 100 ether - 1 ether + 0.6 ether);
         assertEq(beneficiary.balance, 1 ether + 0.4 ether);
     }
@@ -113,7 +122,6 @@ contract EscrowTest is Test {
         escrow.disputeMilestone(0);
         vm.warp(block.timestamp + 14 days + 1);
         escrow.finalizeDispute(0);
-        // 50/50 default
         assertEq(client.balance, 100 ether - 0.5 ether);
         assertEq(beneficiary.balance, 1 ether + 0.5 ether);
     }
@@ -135,7 +143,7 @@ contract EscrowTest is Test {
         vm.warp(block.timestamp + 7 days + 1);
         vm.prank(client);
         escrow.refundMilestone(0);
-        assertEq(client.balance, 100 ether); // full refund
+        assertEq(client.balance, 100 ether);
         assertEq(uint8(escrow.getMilestone(0).state), uint8(MilestoneState.Refunded));
     }
 
@@ -182,5 +190,127 @@ contract EscrowTest is Test {
         vm.prank(client);
         vm.expectRevert(InvalidShare.selector);
         escrow.proposeSettlement(0, 10001);
+    }
+
+    // --- Flexible terms tests ---
+
+    function test_CustomReleaseWindow() public {
+        vm.prank(client);
+        escrow.deposit{value: 1 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.releaseWindow = 3 days;
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        vm.prank(beneficiary);
+        escrow.markDelivered(0);
+        vm.warp(block.timestamp + 3 days + 1);
+        vm.prank(beneficiary);
+        escrow.claimMilestone(0);
+        assertEq(beneficiary.balance, 2 ether);
+    }
+
+    function test_CustomDefaultSplit() public {
+        vm.prank(client);
+        escrow.deposit{value: 1 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.defaultClientShareBps = 3000; // 30% client / 70% beneficiary
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        vm.prank(beneficiary);
+        escrow.markDelivered(0);
+        vm.prank(client);
+        escrow.disputeMilestone(0);
+        vm.warp(block.timestamp + 14 days + 1);
+        escrow.finalizeDispute(0);
+
+        // client: 100 - 1 + 0.3 = 99.3; beneficiary: 1 + 0.7 = 1.7
+        assertEq(client.balance, 100 ether - 1 ether + 0.3 ether);
+        assertEq(beneficiary.balance, 1 ether + 0.7 ether);
+    }
+
+    function test_LateDeliveryWithPenalty() public {
+        vm.prank(client);
+        escrow.deposit{value: 1 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.gracePeriod = 3 days;
+        terms.latePenaltyBps = 1000; // 10% penalty
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        // Deliver 2 days late (within grace)
+        vm.warp(block.timestamp + 7 days + 2 days);
+        vm.prank(beneficiary);
+        escrow.markDelivered(0);
+
+        assertEq(escrow.effectiveAmount(0), 0.9 ether);
+
+        vm.prank(client);
+        escrow.releaseMilestone(0);
+        // Beneficiary: 1 + 0.9 = 1.9; client: 100 - 1 + 0.1 = 99.1
+        assertEq(beneficiary.balance, 1 ether + 0.9 ether);
+        assertEq(client.balance, 100 ether - 1 ether + 0.1 ether);
+    }
+
+    function test_Revert_DeliverPastGracePeriod() public {
+        vm.prank(client);
+        escrow.deposit{value: 1 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.gracePeriod = 3 days;
+        terms.latePenaltyBps = 1000;
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        vm.warp(block.timestamp + 7 days + 3 days + 1);
+        vm.prank(beneficiary);
+        vm.expectRevert(DeliveryDeadlinePassed.selector);
+        escrow.markDelivered(0);
+    }
+
+    function test_AmendDeadline() public {
+        vm.prank(client);
+        escrow.deposit{value: 1 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        uint256 newDeadline = terms.deliveryDeadline + 14 days;
+        vm.prank(client);
+        escrow.amendDeadline(0, newDeadline);
+        assertEq(escrow.getMilestone(0).terms.deliveryDeadline, newDeadline);
+
+        // Beneficiary can deliver within extended deadline
+        vm.warp(block.timestamp + 20 days);
+        vm.prank(beneficiary);
+        escrow.markDelivered(0);
+    }
+
+    function test_Revert_AmendShortenDeadline() public {
+        _depositAndAddMilestone();
+        uint256 currentDeadline = escrow.getMilestone(0).terms.deliveryDeadline;
+        vm.prank(client);
+        vm.expectRevert(InvalidDeadline.selector);
+        escrow.amendDeadline(0, currentDeadline - 1 days);
+    }
+
+    function test_Revert_AmendAfterDelivery() public {
+        _depositAndAddMilestone();
+        vm.prank(beneficiary);
+        escrow.markDelivered(0);
+        vm.prank(client);
+        vm.expectRevert(MilestoneNotPending.selector);
+        escrow.amendDeadline(0, block.timestamp + 30 days);
+    }
+
+    function test_AutoRefundByAnyone() public {
+        _depositAndAddMilestone();
+        vm.warp(block.timestamp + 7 days + 1);
+        // Stranger can trigger refund after deadline
+        vm.prank(stranger);
+        escrow.refundMilestone(0);
+        // Refund goes to client (not stranger)
+        assertEq(client.balance, 100 ether);
+        assertEq(uint8(escrow.getMilestone(0).state), uint8(MilestoneState.Refunded));
     }
 }

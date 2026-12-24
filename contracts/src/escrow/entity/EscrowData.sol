@@ -1,26 +1,25 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.9.0;
 
-/// @notice Custom errors for the escrow bounded context.
 error NotClient();
 error NotBeneficiary();
 error MilestoneAlreadyReleased();
 error MilestoneAlreadyRefunded();
 error MilestoneNotDelivered();
+error MilestoneNotPending();
 error MilestoneOutOfBounds();
 error DeliveryDeadlinePassed();
+error GracePeriodNotConfigured();
 error ReleaseWindowClosed();
 error DisputeWindowClosed();
 error NoDispute();
 error InvalidShare();
+error InvalidDeadline();
+error InvalidGracePeriod();
 error InsufficientDeposit();
 error TransferFailed();
 error Reentrancy();
 
-/// @notice Milestone lifecycle states.
-/// @dev Pending -> Delivered -> Released (happy path)
-///      Pending -> Refunded (beneficiary missed delivery deadline)
-///      Delivered -> Disputed -> Released/Refunded (via settlement or timeout split)
 enum MilestoneState {
     Pending,
     Delivered,
@@ -29,16 +28,25 @@ enum MilestoneState {
     Refunded
 }
 
-/// @notice A milestone in an escrow agreement.
-struct Milestone {
+/// @notice Per-milestone terms, negotiated off-chain and committed on-chain.
+/// @dev Fields are not packed to keep ABI and validation simple.
+struct MilestoneTerms {
     uint256 amount;
     uint256 deliveryDeadline;
+    uint256 gracePeriod;
+    uint256 latePenaltyBps;
+    uint256 releaseWindow;
+    uint256 disputeWindow;
+    uint256 defaultClientShareBps;
+}
+
+struct Milestone {
+    MilestoneTerms terms;
     uint256 deliveredAt;
     uint256 disputedAt;
     MilestoneState state;
 }
 
-/// @notice A proposed dispute settlement (client share in bps).
 struct SettlementProposal {
     uint256 clientShareBps;
     bool exists;

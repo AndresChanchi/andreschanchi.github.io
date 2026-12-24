@@ -2,12 +2,13 @@
 pragma solidity ^0.9.0;
 
 import {EscrowLogic} from "../control/EscrowLogic.sol";
+import {MilestoneTerms} from "../entity/EscrowData.sol";
 
 /// @title Escrow
 /// @notice Milestone-based escrow for freelance payments.
-/// @dev Client deposits, defines milestones, releases. Beneficiary marks delivered
-///      and can claim after release window. Client can dispute; settlement is
-///      deterministic (mutual agreement or 50/50 after dispute window).
+/// @dev Terms per milestone (amount, deadline, grace, penalty, windows, split)
+///      negotiated off-chain. Deterministic execution on-chain.
+///      Dispute resolution: mutual settlement or timeout default split.
 contract Escrow is EscrowLogic {
     constructor(address _client, address _beneficiary) {
         client = _client;
@@ -18,8 +19,12 @@ contract Escrow is EscrowLogic {
         _deposit();
     }
 
-    function addMilestone(uint256 amount, uint256 deliveryDeadline) external onlyClient {
-        _addMilestone(amount, deliveryDeadline);
+    function addMilestone(MilestoneTerms calldata terms) external onlyClient {
+        _addMilestone(terms);
+    }
+
+    function amendDeadline(uint256 index, uint256 newDeadline) external onlyClient {
+        _amendDeadline(index, newDeadline);
     }
 
     function markDelivered(uint256 index) external onlyBeneficiary {
@@ -50,13 +55,12 @@ contract Escrow is EscrowLogic {
         _finalizeDispute(index);
     }
 
-    function refundMilestone(uint256 index) external onlyClient {
+    /// @notice Refund a Pending milestone after deadline. Anyone can call.
+    function refundMilestone(uint256 index) external {
         _refundMilestone(index);
     }
 
     receive() external payable {
-        // Only accept funds from deposit() (msg.value handled there).
-        // Direct sends revert to prevent accidental funding.
         revert("use deposit()");
     }
 }
