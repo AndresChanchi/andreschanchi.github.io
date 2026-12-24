@@ -13,6 +13,8 @@ remappings = ["forge-std/=dependencies/forge-std-1.18.0/src/"]
 irys = "https://mainnet-beta-rpc.irys.xyz/v1/execution-rpc"
 irys2 = "https://mainnet-beta-rpc-2.irys.xyz/v1/execution-rpc"
 irysTestnet = "https://testnet-rpc.irys.xyz/v1/execution-rpc"
+arbitrum_one = "https://arb1.arbitrum.io/rpc"
+arbitrum_sepolia = "https://sepolia-rollup.arbitrum.io/rpc"
 
 [dependencies]
 forge-std = "1.18.0"
@@ -25,3 +27,7 @@ remappings_prefix = ""
 remappings_location = "config"
 recursive_deps = true
 
+
+[etherscan]
+arbitrum_one = { key = "${ARBISCAN_API_KEY}", chainId = 42161 }
+arbitrum_sepolia = { key = "${ARBISCAN_API_KEY}", chainId = 421614 }
