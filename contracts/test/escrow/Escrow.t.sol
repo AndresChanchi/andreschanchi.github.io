@@ -149,6 +149,7 @@ contract EscrowTest is Test {
     // --- Access control ---
 
     function test_Revert_DepositNotClient() public {
+        vm.deal(stranger, 1 ether);
         vm.prank(stranger);
         vm.expectRevert(NotClient.selector);
         escrow.deposit{value: 1 ether}();
