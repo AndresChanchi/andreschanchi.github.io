@@ -6,6 +6,7 @@ import {Donations} from "../../src/donations/boundary/Donations.sol";
 import {NotOwner} from "../../src/donations/entity/DonationsData.sol";
 
 contract DonationsTest is Test {
+    receive() external payable {}
     Donations internal donations;
     address internal donor = address(0xD1);
     address internal stranger = address(0x51);
