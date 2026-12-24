@@ -29,5 +29,5 @@ recursive_deps = true
 
 
 [etherscan]
-arbitrum_one = { key = "${ARBISCAN_API_KEY}", chainId = 42161 }
-arbitrum_sepolia = { key = "${ARBISCAN_API_KEY}", chainId = 421614 }
+arbitrum_one = { key = "${ARBISCAN_API_KEY}" }
+arbitrum_sepolia = { key = "${ARBISCAN_API_KEY}" }
