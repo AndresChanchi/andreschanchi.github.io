@@ -1,36 +1,66 @@
-# ADR 0003: Escrow state machine and deterministic dispute resolution
+# ADR 0003: Flexible escrow state machine with per-milestone terms
 
 ## Context
 Freelance escrow requires secure payment release, refund on non-delivery,
-and dispute resolution without a third-party arbitrator. The contract must
-be deterministic and auditable.
+and deterministic dispute resolution without a third-party arbitrator.
+Negotiation between client and beneficiary happens off-chain (chat/email);
+the contract commits the agreed terms on-chain and executes deterministically.
+
+Each client and each agreement is unique (deadlines, prices, penalties). Terms
+must not be hardcoded.
 
 ## Decision
-Milestone state machine:
+### Per-milestone terms (negotiated off-chain, committed on-chain)
+
+    struct MilestoneTerms {
+        uint256 amount;                  // payment for this milestone
+        uint256 deliveryDeadline;        // must deliver before (or in grace)
+        uint256 gracePeriod;             // extra time with penalty (0 = none)
+        uint256 latePenaltyBps;          // penalty if delivered in grace (0-10000)
+        uint256 releaseWindow;           // client has this to release after delivery
+        uint256 disputeWindow;           // after dispute, timeout before default split
+        uint256 defaultClientShareBps;   // 0-10000, default split for timeout
+    }
+
+Defaults chosen by the client at creation. Beneficiary accepts implicitly
+by delivering; if terms are unacceptable, they simply do not deliver and
+client refunds after the deadline.
+
+### Milestone state machine
 
     Pending ──markDelivered──▶ Delivered ──release──▶ Released
        │                         │  │
        │                         │  └──dispute──▶ Disputed
        │                         │                   │
        └──refundMilestone──▶ Refunded                ├─acceptSettlement──▶ Released (split)
-                                                     └─finalizeDispute (50/50 after 14d)──▶ Released
+                                                     └─finalizeDispute──▶ Released (default split)
 
-Timeouts:
-- `deliveryDeadline`: beneficiary must mark delivered before this.
-- `RELEASE_WINDOW` (7 days): client can release or dispute after delivery.
-- `DISPUTE_WINDOW` (14 days): after this, anyone can finalize with 50/50 split.
+### Terms behavior
+- **Late delivery with penalty**: beneficiary delivers in `gracePeriod`
+  after `deliveryDeadline`. `latePenaltyBps` is applied to `amount`. The
+  penalty is refunded to the client immediately on release/claim/settlement.
+  This models "interest" for missed deadlines.
+- **Deadline amendment**: client can extend `deliveryDeadline` unilaterally
+  for a Pending milestone (only forward, never shorten). Models "terms
+  changed mid-flight" - the client is being generous with more time.
+- **Auto-refund**: after `deliveryDeadline + gracePeriod`, anyone can call
+  `refundMilestone` on a Pending milestone. Client receives full amount
+  regardless of caller. This avoids stuck funds if client is unresponsive.
 
-Dispute resolution (no third party):
+### Dispute resolution (no third party)
 1. Client proposes `clientShareBps` (0-10000).
 2. Beneficiary accepts -> funds split immediately.
-3. If no agreement within 14 days, default 50/50 split.
+3. No agreement within `disputeWindow` -> anyone can call `finalizeDispute`,
+   which applies `defaultClientShareBps`.
 
-Refund: client can refund any Pending milestone after `deliveryDeadline`.
+### Refund
+After `deliveryDeadline + gracePeriod`, `refundMilestone` is callable by
+anyone. Refund always goes to the client.
 
 ## Consequences
-- Deterministic: every milestone reaches exactly one terminal state
-  (Released or Refunded), matching the timeout/refund two-branch pattern.
-- No external arbitrator, no oracle, no admin keys beyond client/beneficiary.
+- Each client/milestone can have unique terms; no hardcoded constants.
+- Deterministic: same inputs produce same outcomes.
 - `ReentrancyGuard` applied to all value-transfer functions.
-- Pricing tiers (loyalty discounts, crypto vs fiat) are a separate bounded
-  context to be added in Phase 5.
+- The `receive()` revert prevents accidental deposits.
+- Fiat on/off ramp, pricing tiers, and credit model (client pays after
+  delivery) are separate concerns; not part of this ADR.
