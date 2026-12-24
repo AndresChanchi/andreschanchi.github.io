@@ -51,3 +51,10 @@ Mutation testing is the next layer. Target: 90% mutation kill rate on
 Fork tests require `IRYS_RPC_URL` and skip if unset. Mutation tools are slow
 (minutes per run) and should be run manually or on a scheduled workflow, not
 on every push.
+
+## Quick run
+
+    mise install          # installs python
+    pip install slither-analyzer
+    cd contracts
+    make mutate
