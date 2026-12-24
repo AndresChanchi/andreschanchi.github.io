@@ -38,3 +38,6 @@ clean: ## Remove build artifacts
 
 fmt: ## Format Solidity files
 	forge fmt
+
+mutate: ## Run mutation testing (slither-mutate)
+	slither-mutate src --test-cmd 'forge test --no-match-contract Fork'
