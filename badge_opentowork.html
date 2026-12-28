@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open to Work — editor SVG</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: #f4f5f4;
+      color: #202420;
+    }
+
+    .editor {
+      width: min(100%, 520px);
+      display: grid;
+      gap: 16px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 7px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    input[type="file"] {
+      width: 100%;
+      border: 1px solid #c8cec8;
+      border-radius: 8px;
+      background: #fff;
+      color: #202420;
+      padding: 11px 12px;
+      font: 15px Arial, Helvetica, sans-serif;
+      outline-offset: 2px;
+    }
+
+    input[type="file"] {
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .hint {
+      color: #667066;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .preview {
+      width: 100%;
+      overflow: hidden;
+      background: #fff;
+      line-height: 0;
+      box-shadow: 0 2px 14px rgba(0, 0, 0, .08);
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font: 700 13px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+      transition: opacity .2s ease, background .2s ease;
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    #downloadPng {
+      background: #477130;
+      color: #fff;
+    }
+
+    #downloadPng:not(:disabled):hover {
+      background: #385b25;
+    }
+
+    #downloadSvg {
+      background: #e8ece7;
+      color: #263226;
+    }
+
+    #downloadSvg:not(:disabled):hover {
+      background: #dce3da;
+    }
+
+    #removePhoto {
+      background: #f0f1ef;
+      color: #596259;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+
+    #removePhoto:hover {
+      background: #e5e8e4;
+    }
+
+    .status {
+      min-height: 16px;
+      color: #667066;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    body.preview-only {
+      display: block;
+      min-height: 0;
+      padding: 0;
+      background: #fff;
+    }
+
+    body.preview-only .editor {
+      width: 421px;
+    }
+
+    body.preview-only .controls,
+    body.preview-only .actions,
+    body.preview-only .status {
+      display: none;
+    }
+
+    body.preview-only .preview {
+      box-shadow: none;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+
+      .actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="editor">
+
+    <section class="controls" aria-label="Editar texto">
+      <label for="badgeText">Texto del arco</label>
+
+      <input
+        id="badgeText"
+        type="text"
+        value="#OPENTOWORK"
+        maxlength="28"
+        autocomplete="off"
+        spellcheck="false"
+      >
+
+      <div class="hint">
+        Cambia el texto y la vista se actualiza automáticamente.
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Subir foto de perfil">
+      <label for="photoInput">Foto de perfil</label>
+
+      <input
+        id="photoInput"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+      >
+
+      <div class="hint">
+        La imagen se adapta automáticamente al círculo central.
+        Se recomienda una foto cuadrada o de buena resolución.
+      </div>
+
+      <button id="removePhoto" type="button" hidden>
+        Quitar foto
+      </button>
+    </section>
+
+    <div class="preview">
+      <svg
+        id="badge"
+        viewBox="0 0 421 415"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Marco circular con texto personalizado y foto de perfil"
+      >
+        <defs>
+
+          <!-- Anillo inferior: radio exterior 211 px e interior 145 px. -->
+          <path id="ringShape" d="
+            M 31.2 93.3
+            A 211 211 0 1 0 398.0 300.8
+            L 339.2 270.9
+            A 145 145 0 1 1 87.1 127.8
+            Z
+          " />
+
+          <!-- Recorte circular de la fotografía. -->
+          <clipPath id="photoClip">
+            <circle cx="210.5" cy="207.5" r="145" />
+          </clipPath>
+
+          <!-- Desvanecimiento blanco en los dos extremos del arco. -->
+          <radialGradient
+            id="fadeStart"
+            gradientUnits="userSpaceOnUse"
+            cx="59.3"
+            cy="110.3"
+            r="108"
+          >
+            <stop offset="0" stop-color="#fff" stop-opacity="0.96" />
+            <stop offset="0.32" stop-color="#fff" stop-opacity="0.72" />
+            <stop offset="0.72" stop-color="#fff" stop-opacity="0.12" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+
+          <radialGradient
+            id="fadeEnd"
+            gradientUnits="userSpaceOnUse"
+            cx="367.9"
+            cy="285.7"
+            r="112"
+          >
+            <stop offset="0" stop-color="#fff" stop-opacity="0.96" />
+            <stop offset="0.32" stop-color="#fff" stop-opacity="0.72" />
+            <stop offset="0.72" stop-color="#fff" stop-opacity="0.12" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Línea central para que las letras sigan la curvatura del anillo. -->
+          <path
+            id="textArc"
+            d="M 54.8 108.0 A 183 183 0 1 0 373.1 288.1"
+            fill="none"
+          />
+
+        </defs>
+
+        <rect width="421" height="415" fill="#fff" />
+
+        <!-- Fondo provisional cuando todavía no se ha subido una foto. -->
+        <g id="photoPlaceholder">
+          <circle
+            cx="210.5"
+            cy="207.5"
+            r="145"
+            fill="#eef1ed"
+          />
+
+          <circle
+            cx="210.5"
+            cy="165"
+            r="46"
+            fill="#c4cbc2"
+          />
+
+          <path
+            d="
+              M 108 345
+              C 112 284 150 252 210.5 252
+              C 271 252 309 284 313 345
+              Q 313 352 305 352
+              L 116 352
+              Q 108 352 108 345
+              Z
+            "
+            fill="#c4cbc2"
+          />
+        </g>
+
+        <!-- Fotografía cargada por el usuario. -->
+        <image
+          id="profilePhoto"
+          x="65.5"
+          y="62.5"
+          width="290"
+          height="290"
+          preserveAspectRatio="xMidYMid slice"
+          clip-path="url(#photoClip)"
+          visibility="hidden"
+          href=""
+        />
+
+        <!-- Anillo verde superpuesto a la fotografía. -->
+        <use href="#ringShape" fill="#477130" />
+
+        <!-- Desvanecimiento de los extremos del arco. -->
+        <circle
+          cx="59.3"
+          cy="110.3"
+          r="108"
+          fill="url(#fadeStart)"
+        />
+
+        <circle
+          cx="367.9"
+          cy="285.7"
+          r="112"
+          fill="url(#fadeEnd)"
+        />
+
+        <!-- Texto curvado. -->
+        <text
+          id="curvedText"
+          fill="#fff"
+          font-family="Arial, Helvetica, sans-serif"
+          font-size="37"
+          font-weight="900"
+          letter-spacing="7.5"
+          dominant-baseline="middle"
+        >
+          <textPath
+            id="textPath"
+            href="#textArc"
+            startOffset="20%"
+          >#OPENTOWORK</textPath>
+        </text>
+
+      </svg>
+    </div>
+
+    <div class="actions">
+      <button id="downloadPng" type="button" disabled>
+        Descargar PNG · Alta resolución
+      </button>
+
+      <button id="downloadSvg" type="button" disabled>
+        Descargar SVG · Vectorial
+      </button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite">
+      Sube una fotografía para habilitar la descarga.
+    </div>
+
+  </main>
+
+  <script>
+    const input = document.getElementById('badgeText');
+    const textPath = document.getElementById('textPath');
+    const curvedText = document.getElementById('curvedText');
+
+    const photoInput = document.getElementById('photoInput');
+    const profilePhoto = document.getElementById('profilePhoto');
+    const photoPlaceholder = document.getElementById('photoPlaceholder');
+
+    const removePhotoButton = document.getElementById('removePhoto');
+    const downloadPngButton = document.getElementById('downloadPng');
+    const downloadSvgButton = document.getElementById('downloadSvg');
+
+    const status = document.getElementById('status');
+    const badge = document.getElementById('badge');
+
+    const SVG_WIDTH = 421;
+    const SVG_HEIGHT = 415;
+
+    // Resolución de exportación PNG: 6 veces el tamaño original.
+    const EXPORT_SCALE = 6;
+
+    let photoLoaded = false;
+
+    // --------------------------------------------------
+    // Actualización del texto curvado.
+    // --------------------------------------------------
+
+    function updateText() {
+      textPath.textContent = input.value || ' ';
+
+      curvedText.removeAttribute('textLength');
+      curvedText.removeAttribute('lengthAdjust');
+
+      requestAnimationFrame(() => {
+        const length = textPath.getComputedTextLength();
+
+        if (length > 355) {
+          const scale = 355 / length;
+          curvedText.setAttribute('font-size', String(37 * scale));
+        } else {
+          curvedText.setAttribute('font-size', '37');
+        }
+
+        badge.setAttribute(
+          'aria-label',
+          `${input.value || 'Marco personalizado'} con foto de perfil`
+        );
+      });
+    }
+
+    input.addEventListener('input', updateText);
+
+    // --------------------------------------------------
+    // Carga de fotografía.
+    // --------------------------------------------------
+
+    photoInput.addEventListener('change', (event) => {
+      const file = event.target.files?.[0];
+
+      if (!file) {
+        return;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        status.textContent = 'Selecciona un archivo de imagen válido.';
+        photoInput.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+
+      status.textContent = 'Cargando fotografía...';
+
+      reader.onload = (loadEvent) => {
+        const imageData = loadEvent.target.result;
+        const testImage = new Image();
+
+        testImage.onload = () => {
+          profilePhoto.setAttribute('href', imageData);
+          profilePhoto.setAttribute('visibility', 'visible');
+
+          photoPlaceholder.setAttribute('visibility', 'hidden');
+
+          photoLoaded = true;
+
+          downloadPngButton.disabled = false;
+          downloadSvgButton.disabled = false;
+
+          removePhotoButton.hidden = false;
+
+          status.textContent =
+            `Fotografía cargada: ${file.name}. Ya puedes descargar tu imagen.`;
+        };
+
+        testImage.onerror = () => {
+          status.textContent = 'No se pudo cargar la imagen seleccionada.';
+          photoInput.value = '';
+        };
+
+        testImage.src = imageData;
+      };
+
+      reader.onerror = () => {
+        status.textContent = 'No se pudo leer el archivo seleccionado.';
+      };
+
+      reader.readAsDataURL(file);
+    });
+
+    // --------------------------------------------------
+    // Quitar fotografía.
+    // --------------------------------------------------
+
+    removePhotoButton.addEventListener('click', () => {
+      profilePhoto.setAttribute('href', '');
+      profilePhoto.setAttribute('visibility', 'hidden');
+
+      photoPlaceholder.setAttribute('visibility', 'visible');
+
+      photoInput.value = '';
+      photoLoaded = false;
+
+      downloadPngButton.disabled = true;
+      downloadSvgButton.disabled = true;
+
+      removePhotoButton.hidden = true;
+
+      status.textContent =
+        'Sube una fotografía para habilitar la descarga.';
+    });
+
+    // --------------------------------------------------
+    // Preparar SVG independiente para exportación.
+    // La fotografía queda incrustada en el propio SVG.
+    // --------------------------------------------------
+
+    function createSvgBlob(scale = 1) {
+      const svgClone = badge.cloneNode(true);
+
+      svgClone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svgClone.setAttribute('width', String(SVG_WIDTH * scale));
+      svgClone.setAttribute('height', String(SVG_HEIGHT * scale));
+      svgClone.setAttribute(
+        'viewBox',
+        `0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`
+      );
+
+      const serializer = new XMLSerializer();
+      const svgString = serializer.serializeToString(svgClone);
+
+      return new Blob(
+        [svgString],
+        { type: 'image/svg+xml;charset=utf-8' }
+      );
+    }
+
+    // --------------------------------------------------
+    // Descarga de archivos.
+    // --------------------------------------------------
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = filename;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1500);
+    }
+
+    // --------------------------------------------------
+    // Descargar SVG vectorial.
+    // --------------------------------------------------
+
+    downloadSvgButton.addEventListener('click', () => {
+      if (!photoLoaded) {
+        return;
+      }
+
+      try {
+        const svgBlob = createSvgBlob(1);
+
+        downloadBlob(
+          svgBlob,
+          'linkedin-profile-badge.svg'
+        );
+
+        status.textContent = 'SVG vectorial descargado correctamente.';
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'No se pudo generar el archivo SVG.';
+      }
+    });
+
+    // --------------------------------------------------
+    // Descargar PNG en alta resolución.
+    // --------------------------------------------------
+
+    downloadPngButton.addEventListener('click', async () => {
+      if (!photoLoaded) {
+        return;
+      }
+
+      downloadPngButton.disabled = true;
+      downloadSvgButton.disabled = true;
+
+      status.textContent = 'Generando PNG en alta resolución...';
+
+      try {
+        const width = SVG_WIDTH * EXPORT_SCALE;
+        const height = SVG_HEIGHT * EXPORT_SCALE;
+
+        const svgBlob = createSvgBlob(EXPORT_SCALE);
+        const svgUrl = URL.createObjectURL(svgBlob);
+
+        const image = new Image();
+
+        const imageLoaded = new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = reject;
+        });
+
+        image.src = svgUrl;
+
+        await imageLoaded;
+
+        const canvas = document.createElement('canvas');
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext('2d', {
+          alpha: false
+        });
+
+        if (!context) {
+          throw new Error('No se pudo crear el contexto del canvas.');
+        }
+
+        // Conserva el fondo blanco original.
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, width, height);
+
+        // Renderiza el SVG completo a 6x.
+        context.drawImage(
+          image,
+          0,
+          0,
+          width,
+          height
+        );
+
+        URL.revokeObjectURL(svgUrl);
+
+        const pngBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error('No se pudo generar el PNG.'));
+            }
+          }, 'image/png');
+        });
+
+        downloadBlob(
+          pngBlob,
+          'linkedin-profile-badge.png'
+        );
+
+        status.textContent =
+          `PNG descargado: ${width} × ${height} píxeles.`;
+      } catch (error) {
+        console.error(error);
+        status.textContent =
+          'No se pudo generar el PNG. Inténtalo nuevamente.';
+      } finally {
+        downloadPngButton.disabled = !photoLoaded;
+        downloadSvgButton.disabled = !photoLoaded;
+      }
+    });
+
+    // --------------------------------------------------
+    // Modo de previsualización.
+    // --------------------------------------------------
+
+    if (new URLSearchParams(location.search).get('preview') === '1') {
+      document.body.classList.add('preview-only');
+    }
+
+    updateText();
+  </script>
+</body>
+</html>
