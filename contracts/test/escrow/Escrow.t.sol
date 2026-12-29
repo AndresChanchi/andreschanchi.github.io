@@ -335,4 +335,37 @@ contract EscrowTest is Test {
         assertEq(beneficiary.balance, 1 ether + 0.95 ether);
         assertEq(client.balance, 100 ether - 1 ether + 0.05 ether);
     }
+
+    function test_AmountAmendment() public {
+        vm.prank(client);
+        escrow.deposit{value: 2 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.amount = 2 ether;
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        vm.prank(client);
+        escrow.proposeAmountAmendment(0, 1 ether);
+
+        vm.prank(beneficiary);
+        escrow.acceptAmountAmendment(0);
+
+        assertEq(escrow.getMilestone(0).terms.amount, 1 ether);
+    }
+
+    function test_Revert_AmendmentNotAccepted() public {
+        vm.prank(client);
+        escrow.deposit{value: 2 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.amount = 2 ether;
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        vm.prank(client);
+        escrow.proposeAmountAmendment(0, 1 ether);
+
+        vm.prank(beneficiary);
+        vm.expectRevert(AmendmentNotPending.selector);
+        escrow.acceptAmountAmendment(0);
+    }
 }

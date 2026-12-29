@@ -15,6 +15,8 @@ error DisputeWindowClosed();
 error NoDispute();
 error InvalidShare();
 error InvalidDeadline();
+error InvalidAmendment();
+error AmendmentNotPending();
 error InvalidGracePeriod();
 error InsufficientDeposit();
 error TransferFailed();

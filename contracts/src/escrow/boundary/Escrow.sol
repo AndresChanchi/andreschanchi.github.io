@@ -23,6 +23,18 @@ contract Escrow is EscrowLogic {
         _addMilestone(terms);
     }
 
+    function proposeAmountAmendment(uint256 index, uint256 newAmount) external onlyClient {
+        _proposeAmountAmendment(index, newAmount);
+    }
+
+    function acceptAmountAmendment(uint256 index) external onlyBeneficiary {
+        _acceptAmountAmendment(index);
+    }
+
+    function rejectAmountAmendment(uint256 index) external onlyBeneficiary {
+        _rejectAmountAmendment(index);
+    }
+
     function amendDeadline(uint256 index, uint256 newDeadline) external onlyClient {
         _amendDeadline(index, newDeadline);
     }

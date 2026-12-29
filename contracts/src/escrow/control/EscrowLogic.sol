@@ -36,6 +36,7 @@ abstract contract EscrowLogic is ReentrancyGuard {
     uint256 public totalRefunded;
 
     Milestone[] internal _milestones;
+    mapping(uint256 => uint256) internal _amendedAmounts; // index => newAmount (0 = none)
     SettlementProposal[] internal _proposals;
 
     event Deposited(address indexed from, uint256 amount);
@@ -58,6 +59,7 @@ abstract contract EscrowLogic is ReentrancyGuard {
     event SettlementAccepted(uint256 indexed index, uint256 clientShareBps);
     event DisputeFinalized(uint256 indexed index, uint256 clientShareBps);
     event DeadlineAmended(uint256 indexed index, uint256 newDeadline);
+    event AmountAmended(uint256 indexed index, uint256 newAmount);
 
     modifier onlyClient() {
         if (msg.sender != client) revert NotClient();
@@ -96,6 +98,32 @@ abstract contract EscrowLogic is ReentrancyGuard {
             terms.disputeWindow,
             terms.defaultClientShareBps
         );
+    }
+
+    
+    function _proposeAmountAmendment(uint256 index, uint256 newAmount) internal onlyClient {
+        _requireIndex(index);
+        Milestone storage m = _milestones[index];
+        if (m.state != MilestoneState.Pending) revert MilestoneNotPending();
+        if (newAmount == 0 || newAmount == m.terms.amount) revert InvalidAmendment();
+        _amendedAmounts[index] = newAmount;
+        emit AmountAmended(index, newAmount);
+    }
+
+    function _acceptAmountAmendment(uint256 index) internal onlyBeneficiary {
+        _requireIndex(index);
+        Milestone storage m = _milestones[index];
+        uint256 newAmount = _amendedAmounts[index];
+        if (newAmount == 0) revert AmendmentNotPending();
+        m.terms.amount = newAmount;
+        _amendedAmounts[index] = 0;
+        emit AmountAmended(index, newAmount);
+    }
+
+    function _rejectAmountAmendment(uint256 index) internal onlyBeneficiary {
+        _requireIndex(index);
+        if (_amendedAmounts[index] == 0) revert AmendmentNotPending();
+        _amendedAmounts[index] = 0;
     }
 
     function _amendDeadline(uint256 index, uint256 newDeadline) internal onlyClient {
