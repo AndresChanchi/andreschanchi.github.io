@@ -38,6 +38,7 @@ struct MilestoneTerms {
     uint256 releaseWindow;
     uint256 disputeWindow;
     uint256 defaultClientShareBps;
+    uint256 lateReleasePenaltyBps;
 }
 
 struct Milestone {

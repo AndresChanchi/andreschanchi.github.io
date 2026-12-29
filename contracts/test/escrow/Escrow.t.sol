@@ -313,4 +313,26 @@ contract EscrowTest is Test {
         assertEq(client.balance, 100 ether);
         assertEq(uint8(escrow.getMilestone(0).state), uint8(MilestoneState.Refunded));
     }
+
+    function test_LateReleasePenalty() public {
+        vm.prank(client);
+        escrow.deposit{value: 1 ether}();
+        MilestoneTerms memory terms = _defaultTerms();
+        terms.releaseWindow = 1 days;
+        terms.lateReleasePenaltyBps = 500; // 5%
+        vm.prank(client);
+        escrow.addMilestone(terms);
+
+        vm.prank(beneficiary);
+        escrow.markDelivered(0);
+
+        // Client doesn't release; beneficiary claims after window
+        vm.warp(block.timestamp + 1 days + 1);
+        vm.prank(beneficiary);
+        escrow.claimMilestone(0);
+
+        // Beneficiary gets 0.95, client gets 0.05
+        assertEq(beneficiary.balance, 1 ether + 0.95 ether);
+        assertEq(client.balance, 100 ether - 1 ether + 0.05 ether);
+    }
 }

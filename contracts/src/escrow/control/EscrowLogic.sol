@@ -51,6 +51,7 @@ abstract contract EscrowLogic is ReentrancyGuard {
     );
     event Delivered(uint256 indexed index, uint256 deliveredAt, uint256 effectiveAmount);
     event MilestoneReleased(uint256 indexed index, uint256 toBeneficiary, uint256 penaltyToClient);
+    event LateReleasePenaltyApplied(uint256 indexed index, uint256 penalty);
     event MilestoneRefunded(uint256 indexed index, uint256 amount);
     event DisputeRaised(uint256 indexed index, uint256 disputedAt);
     event SettlementProposed(uint256 indexed index, uint256 clientShareBps);
@@ -162,16 +163,19 @@ abstract contract EscrowLogic is ReentrancyGuard {
         if (block.timestamp <= m.deliveredAt + m.terms.releaseWindow) revert ReleaseWindowClosed();
 
         uint256 effective = _effectiveAmount(index);
-        uint256 penalty = m.terms.amount - effective;
+        uint256 latePenalty = (m.terms.amount * m.terms.lateReleasePenaltyBps) / 10000;
+        uint256 beneficiaryAmount = effective - latePenalty;
+        uint256 clientRefund = m.terms.amount - beneficiaryAmount;
 
         m.state = MilestoneState.Released;
-        totalReleased += effective;
-        _pay(beneficiary, effective);
-        if (penalty > 0) {
-            totalRefunded += penalty;
-            _pay(client, penalty);
+        totalReleased += beneficiaryAmount;
+        totalRefunded += clientRefund;
+        _pay(beneficiary, beneficiaryAmount);
+        _pay(client, clientRefund);
+        if (latePenalty > 0) {
+            emit LateReleasePenaltyApplied(index, latePenalty);
         }
-        emit MilestoneReleased(index, effective, penalty);
+        emit MilestoneReleased(index, beneficiaryAmount, clientRefund);
     }
 
     function _disputeMilestone(uint256 index) internal onlyClient {
