@@ -64,3 +64,27 @@ anyone. Refund always goes to the client.
 - The `receive()` revert prevents accidental deposits.
 - Fiat on/off ramp, pricing tiers, and credit model (client pays after
   delivery) are separate concerns; not part of this ADR.
+
+
+## Addendum: Late release penalty
+
+`lateReleasePenaltyBps` is applied when the beneficiary must call
+`claimMilestone` (client did not release within `releaseWindow`). The
+penalty is deducted from the beneficiary's payment and refunded to the
+client. This models the "interest for late payment" without a third party.
+
+## Addendum: Amount amendment
+
+Client can propose a new amount (`proposeAmountAmendment`) for a Pending
+milestone. Beneficiary must accept (`acceptAmountAmendment`) for the change
+to take effect. If not accepted, the original amount stands. This allows
+scope/price renegotiation without creating a new milestone.
+
+## Addendum: Pricing bounded context
+
+A separate `Pricing` contract calculates the final amount based on:
+- Loyalty tiers (completed milestones): 2%, 5%, 10% discount.
+- Payment method: crypto gets 5% discount, fiat gets 10% surcharge.
+
+The frontend queries `Pricing.calculateAmount` before creating a milestone.
+The escrow contract itself does not depend on Pricing (deterministic).
